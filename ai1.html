@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Finance Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .sidebar {
+            background-color: #1e3a8a;
+            color: white;
+            transition: all 0.3s ease-in-out;
+        }
+        .nav-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: background-color 0.2s;
+            border-radius: 0.5rem;
+        }
+        .nav-item:hover {
+            background-color: #1c3275;
+        }
+        .nav-item.active {
+            background-color: #3b82f6;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .container {
+            flex-grow: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .dashboard-card {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-input:focus {
+            border-color: #3b82f6;
+        }
+        .primary-btn {
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+        .primary-btn:hover {
+            background-color: #2563eb;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid white;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .alert-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .alert-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            text-align: center;
+        }
+        .alert-button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen">
+
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="alert-modal">
+        <div class="alert-content">
+            <h3 id="alert-title" class="text-xl font-bold mb-2"></h3>
+            <p id="alert-message" class="text-gray-600 mb-4"></p>
+            <button id="alert-ok-btn" class="alert-button">OK</button>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar w-full md:w-64 md:h-full p-4 flex flex-col justify-between">
+        <div class="space-y-4">
+            <h1 class="text-3xl font-bold p-4 pb-0">Student Finance Pro</h1>
+            <nav class="md:space-y-2 flex md:flex-col flex-wrap justify-around">
+                <ul class="space-y-2 w-full md:w-auto">
+                    <li id="nav-dashboard" class="nav-item active">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                        <span class="md:inline-block hidden">Dashboard</span>
+                    </li>
+                    <li id="nav-add-expense" class="nav-item">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        <span class="md:inline-block hidden">Add Expense</span>
+                    </li>
+                    <li id="nav-goals" class="nav-item">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21H6a2 2 0 01-2-2V9.873a2 2 0 01.789-1.664l3.5-7A2 2 0 019.263 3h10.474a2 2 0 011.894 2.894l-3.5 7a2 2 0 01-1.789 1.106H14z"></path></svg>
+                        <span class="md:inline-block hidden">Goals & Savings</span>
+                    </li>
+                    <li id="nav-analytics" class="nav-item">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M18 18H6a2 2 0 01-2-2V6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2z"></path></svg>
+                        <span class="md:inline-block hidden">Analytics</span>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        <div class="p-4 text-center text-xs opacity-80 md:block hidden">
+            <span class="font-bold">App ID:</span> <span id="app-id"></span><br>
+            <span class="font-bold">User ID:</span> <span id="user-id"></span>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="container">
+        <header class="mb-8">
+            <h2 id="view-title" class="text-4xl font-extrabold text-blue-900">Dashboard</h2>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div class="dashboard-card bg-blue-50 text-blue-800">
+                    <h3 class="text-xl font-bold mb-2">Monthly Budget</h3>
+                    <p class="text-4xl font-extrabold">$<span id="budget-amount">0.00</span></p>
+                    <div class="w-full h-2 bg-blue-200 rounded-full mt-4">
+                        <div id="budget-progress-bar" class="h-full bg-blue-600 rounded-full" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="dashboard-card bg-green-50 text-green-800">
+                    <h3 class="text-xl font-bold mb-2">Total Expenses</h3>
+                    <p class="text-4xl font-extrabold">$<span id="expenses-amount">0.00</span></p>
+                </div>
+                <div class="dashboard-card bg-purple-50 text-purple-800">
+                    <h3 class="text-xl font-bold mb-2">Savings Progress</h3>
+                    <p class="text-4xl font-extrabold">$<span id="savings-progress">0.00</span></p>
+                    <p class="text-sm opacity-80">of $<span id="savings-goal">0.00</span> goal</p>
+                </div>
+            </div>
+
+            <div class="dashboard-card">
+                <h3 class="text-xl font-bold mb-4">Recent Expenses</h3>
+                <div id="expenses-list" class="space-y-4">
+                    <!-- Expenses will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Expense View -->
+        <div id="view-add-expense" class="view hidden">
+            <div class="dashboard-card max-w-xl mx-auto">
+                <h3 class="text-2xl font-bold mb-6 text-center">Add a New Expense</h3>
+                <form id="add-expense-form" class="space-y-4">
+                    <div>
+                        <label for="expense-description" class="block font-medium text-gray-700 mb-1">Description</label>
+                        <input type="text" id="expense-description" class="form-input" placeholder="e.g., Coffee at campus cafe" required>
+                    </div>
+                    <div>
+                        <label for="expense-amount" class="block font-medium text-gray-700 mb-1">Amount ($)</label>
+                        <input type="number" id="expense-amount" class="form-input" placeholder="e.g., 5.50" step="0.01" required>
+                    </div>
+                    <div>
+                        <label for="expense-date" class="block font-medium text-gray-700 mb-1">Date</label>
+                        <input type="date" id="expense-date" class="form-input" required>
+                    </div>
+                    <button type="submit" class="primary-btn w-full flex justify-center items-center gap-2">
+                        <span>Add Expense</span>
+                        <div id="add-expense-spinner" class="loading-spinner hidden"></div>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Goals & Savings View -->
+        <div id="view-goals" class="view hidden">
+            <div class="dashboard-card max-w-xl mx-auto">
+                <h3 class="text-2xl font-bold mb-6 text-center">Financial Goals</h3>
+                <form id="set-goal-form" class="space-y-4 mb-8">
+                    <div>
+                        <label for="goal-name" class="block font-medium text-gray-700 mb-1">Goal Name</label>
+                        <input type="text" id="goal-name" class="form-input" placeholder="e.g., Emergency Fund" required>
+                    </div>
+                    <div>
+                        <label for="goal-target" class="block font-medium text-gray-700 mb-1">Target Amount ($)</label>
+                        <input type="number" id="goal-target" class="form-input" placeholder="e.g., 1000" step="0.01" required>
+                    </div>
+                    <button type="submit" class="primary-btn w-full">Set Goal</button>
+                </form>
+                <div id="goals-list" class="space-y-4">
+                    <h4 class="text-xl font-bold text-gray-800">Your Goals</h4>
+                    <!-- Goals will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics View -->
+        <div id="view-analytics" class="view hidden">
+            <div class="dashboard-card">
+                <h3 class="text-2xl font-bold mb-4">Spending Analytics & Predictions</h3>
+                <div id="analytics-content" class="space-y-6">
+                    <button id="run-analysis-btn" class="primary-btn flex items-center gap-2">
+                        <span>Generate Analysis</span>
+                        <div id="analytics-spinner" class="loading-spinner hidden"></div>
+                    </button>
+                    <div id="analytics-report" class="bg-gray-50 p-6 rounded-lg hidden">
+                        <h4 class="text-xl font-bold text-gray-800 mb-2">Spending Patterns</h4>
+                        <div id="patterns-summary" class="text-gray-600 mb-4"></div>
+                        <h4 class="text-xl font-bold text-gray-800 mb-2">Budget Optimization</h4>
+                        <div id="optimization-summary" class="text-gray-600"></div>
+                        <h4 class="text-xl font-bold text-gray-800 my-4">Categorical Breakdown</h4>
+                        <div id="category-chart-container" class="relative w-full h-80">
+                             <!-- Bar Chart for Categories will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Set Firebase logging level to Debug
+        setLogLevel('Debug');
+
+        // Global variables for Firebase setup
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth, userId = null;
+        let isAuthReady = false;
+
+        // UI elements
+        const viewContainer = document.querySelector('main');
+        const navItems = document.querySelectorAll('.nav-item');
+        const views = document.querySelectorAll('.view');
+        const viewTitle = document.getElementById('view-title');
+        const appIdElement = document.getElementById('app-id');
+        const userIdElement = document.getElementById('user-id');
+        const alertModal = document.getElementById('alert-modal');
+        const alertTitle = document.getElementById('alert-title');
+        const alertMessage = document.getElementById('alert-message');
+        const alertOkBtn = document.getElementById('alert-ok-btn');
+
+        // Gemini API configuration
+        const API_KEY = ""; // Canvas will provide this at runtime
+        const MODEL_ID = "gemini-2.5-flash-preview-05-20";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${API_KEY}`;
+
+        // Helper function for custom alert modal
+        function showAlert(title, message) {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            alertModal.style.display = 'flex';
+        }
+
+        alertOkBtn.addEventListener('click', () => {
+            alertModal.style.display = 'none';
+        });
+
+        // Initialize Firebase and listen for auth state
+        window.onload = async () => {
+            if (Object.keys(firebaseConfig).length === 0) {
+                showAlert("Firebase Not Configured", "Firebase configuration is missing. The app will run without persistent storage.");
+                return;
+            }
+
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            // Set app ID on UI
+            appIdElement.textContent = appId;
+
+            // Auth state change listener
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    userIdElement.textContent = userId;
+                    isAuthReady = true;
+
+                    // Start listening to Firestore data once authenticated
+                    setupFirestoreListeners();
+                } else {
+                    userId = crypto.randomUUID();
+                    userIdElement.textContent = "Anonymous";
+                    if (initialAuthToken) {
+                        try {
+                             await signInWithCustomToken(auth, initialAuthToken);
+                        } catch (error) {
+                             console.error("Error signing in with custom token:", error);
+                             showAlert("Authentication Error", "Could not sign in with custom token. Signing in anonymously.");
+                             await signInAnonymously(auth);
+                        }
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                }
+            });
+        };
+
+        // --- View Switching Logic ---
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                navItems.forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+                views.forEach(view => view.classList.add('hidden'));
+
+                const viewId = item.id.replace('nav-', 'view-');
+                const selectedView = document.getElementById(viewId);
+                selectedView.classList.remove('hidden');
+
+                viewTitle.textContent = item.textContent.trim();
+            });
+        });
+
+        // --- Firestore & Data Management ---
+        function setupFirestoreListeners() {
+            if (!isAuthReady || !db || !userId) return;
+
+            // Listen for expenses
+            const expensesRef = collection(db, `artifacts/${appId}/users/${userId}/expenses`);
+            onSnapshot(expensesRef, (snapshot) => {
+                const expenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderDashboard(expenses);
+                renderAnalytics(expenses);
+            }, (error) => {
+                console.error("Error listening to expenses:", error);
+                showAlert("Data Error", "Could not fetch expense data. Please check your network connection.");
+            });
+
+            // Listen for goals
+            const goalsRef = collection(db, `artifacts/${appId}/users/${userId}/goals`);
+            onSnapshot(goalsRef, (snapshot) => {
+                const goals = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderGoals(goals);
+                renderDashboardGoals(goals);
+            }, (error) => {
+                 console.error("Error listening to goals:", error);
+                 showAlert("Data Error", "Could not fetch goals data.");
+            });
+        }
+
+        // --- Render Functions ---
+        function renderDashboard(expenses) {
+            const expensesList = document.getElementById('expenses-list');
+            expensesList.innerHTML = '';
+            const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            document.getElementById('expenses-amount').textContent = totalExpenses.toFixed(2);
+
+            if (expenses.length === 0) {
+                expensesList.innerHTML = '<p class="text-center text-gray-500">No expenses added yet.</p>';
+                return;
+            }
+
+            // Sort by date descending
+            expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            expenses.slice(0, 5).forEach(exp => {
+                const item = document.createElement('div');
+                item.className = 'flex justify-between items-center bg-gray-50 p-4 rounded-lg';
+                item.innerHTML = `
+                    <div>
+                        <p class="font-bold">${exp.description}</p>
+                        <p class="text-sm text-gray-500">${exp.category} | ${new Date(exp.date).toLocaleDateString()}</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="font-bold text-red-600">-$${exp.amount.toFixed(2)}</span>
+                        <button class="delete-expense-btn text-red-400 hover:text-red-600 transition-colors" data-id="${exp.id}">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+                `;
+                expensesList.appendChild(item);
+            });
+
+            // Add event listeners for delete buttons
+            expensesList.querySelectorAll('.delete-expense-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const docId = e.currentTarget.dataset.id;
+                    deleteExpense(docId);
+                });
+            });
+        }
+
+        function renderGoals(goals) {
+            const goalsList = document.getElementById('goals-list');
+            goalsList.innerHTML = '';
+            if (goals.length === 0) {
+                goalsList.innerHTML = '<p class="text-center text-gray-500">No goals set yet.</p>';
+                return;
+            }
+
+            goals.forEach(goal => {
+                const item = document.createElement('div');
+                item.className = 'dashboard-card';
+                item.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-bold text-lg">${goal.name}</h4>
+                        <button class="delete-goal-btn text-red-400 hover:text-red-600 transition-colors" data-id="${goal.id}">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+                    <p class="text-gray-500">Target: $${goal.target.toFixed(2)}</p>
+                    <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                        <div class="h-full bg-green-500 rounded-full" style="width: 0%;"></div>
+                    </div>
+                `;
+                goalsList.appendChild(item);
+            });
+
+            goalsList.querySelectorAll('.delete-goal-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const docId = e.currentTarget.dataset.id;
+                    deleteGoal(docId);
+                });
+            });
+        }
+
+        function renderDashboardGoals(goals) {
+            if (goals.length > 0) {
+                const firstGoal = goals[0];
+                document.getElementById('savings-goal').textContent = firstGoal.target.toFixed(2);
+                // Placeholder for savings progress
+                document.getElementById('savings-progress').textContent = '0.00';
+            } else {
+                document.getElementById('savings-goal').textContent = '0.00';
+                document.getElementById('savings-progress').textContent = '0.00';
+            }
+        }
+
+        // --- Form Submissions & CRUD Operations ---
+        document.getElementById('add-expense-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAuthReady) {
+                showAlert("Authentication Required", "Please wait for authentication to complete before adding an expense.");
+                return;
+            }
+
+            const description = document.getElementById('expense-description').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            const date = document.getElementById('expense-date').value;
+
+            const addExpenseBtn = e.target.querySelector('button');
+            const spinner = document.getElementById('add-expense-spinner');
+            addExpenseBtn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            try {
+                // Use Gemini API to categorize the expense
+                const category = await categorizeExpense(description);
+                const expenseData = { description, amount, date, category, created: new Date().toISOString() };
+
+                await addDoc(collection(db, `artifacts/${appId}/users/${userId}/expenses`), expenseData);
+                e.target.reset();
+                showAlert("Success", "Expense added successfully!");
+            } catch (error) {
+                console.error("Error adding expense:", error);
+                showAlert("Error", "Failed to add expense. Please try again.");
+            } finally {
+                addExpenseBtn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        });
+
+        async function deleteExpense(docId) {
+             if (!isAuthReady) {
+                showAlert("Authentication Required", "Please wait for authentication to complete.");
+                return;
+            }
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/expenses`, docId));
+                showAlert("Success", "Expense deleted successfully.");
+            } catch (error) {
+                console.error("Error deleting expense:", error);
+                showAlert("Error", "Failed to delete expense.");
+            }
+        }
+
+        document.getElementById('set-goal-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAuthReady) {
+                showAlert("Authentication Required", "Please wait for authentication to complete.");
+                return;
+            }
+
+            const name = document.getElementById('goal-name').value;
+            const target = parseFloat(document.getElementById('goal-target').value);
+            const goalId = 'main-goal'; // Use a fixed ID for simplicity
+
+            try {
+                // Check if goal already exists, and update or add
+                const goalDocRef = doc(db, `artifacts/${appId}/users/${userId}/goals`, goalId);
+                const docSnap = await getDoc(goalDocRef);
+                const goalData = { name, target, created: new Date().toISOString() };
+
+                if (docSnap.exists()) {
+                    await updateDoc(goalDocRef, goalData);
+                } else {
+                    await setDoc(goalDocRef, goalData);
+                }
+                e.target.reset();
+                showAlert("Success", "Goal set successfully!");
+            } catch (error) {
+                console.error("Error setting goal:", error);
+                showAlert("Error", "Failed to set goal.");
+            }
+        });
+
+        async function deleteGoal(docId) {
+             if (!isAuthReady) {
+                showAlert("Authentication Required", "Please wait for authentication to complete.");
+                return;
+            }
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/goals`, docId));
+                showAlert("Success", "Goal deleted successfully.");
+            } catch (error) {
+                console.error("Error deleting goal:", error);
+                showAlert("Error", "Failed to delete goal.");
+            }
+        }
+
+        // --- AI/Gemini API Functions (Simulated) ---
+        async function categorizeExpense(description) {
+            const prompt = `Categorize the following student expense into one of these categories: 'Food', 'Groceries', 'Transport', 'Rent & Bills', 'Entertainment', 'Education', 'Health', 'Shopping', 'Other'. Return only the category name as a plain string. Description: "${description}"`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: "You are an AI assistant specialized in financial categorization." }] },
+            };
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || 'Other';
+                return text.trim();
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return 'Other';
+            }
+        }
+
+        async function getPredictiveAnalysis(expenses) {
+            const prompt = `Analyze the following student expenses. Provide a concise, single-paragraph summary of spending patterns. Then, suggest one specific area for budget optimization. Finally, provide a JSON object with category totals.
+
+            Expenses: ${JSON.stringify(expenses)}.
+
+            JSON Schema: {
+                "patternsSummary": "string",
+                "optimizationSuggestion": "string",
+                "categoryTotals": {
+                    "Food": number,
+                    "Groceries": number,
+                    "Transport": number,
+                    "Rent & Bills": number,
+                    "Entertainment": number,
+                    "Education": number,
+                    "Health": number,
+                    "Shopping": number,
+                    "Other": number
+                }
+            }`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "patternsSummary": { "type": "STRING" },
+                            "optimizationSuggestion": { "type": "STRING" },
+                            "categoryTotals": {
+                                "type": "OBJECT",
+                                "properties": {
+                                    "Food": { "type": "NUMBER" },
+                                    "Groceries": { "type": "NUMBER" },
+                                    "Transport": { "type": "NUMBER" },
+                                    "Rent & Bills": { "type": "NUMBER" },
+                                    "Entertainment": { "type": "NUMBER" },
+                                    "Education": { "type": "NUMBER" },
+                                    "Health": { "type": "NUMBER" },
+                                    "Shopping": { "type": "NUMBER" },
+                                    "Other": { "type": "NUMBER" }
+                                }
+                            }
+                        }
+                    }
+                },
+                systemInstruction: { parts: [{ text: "You are an AI financial analyst for students. Be encouraging and helpful." }] },
+            };
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                return JSON.parse(jsonText);
+            } catch (error) {
+                console.error("Gemini API call for analytics failed:", error);
+                // Return a fallback object
+                return {
+                    patternsSummary: "Failed to generate analysis. Please try again later.",
+                    optimizationSuggestion: "Ensure you are tracking all of your expenses for a more accurate report.",
+                    categoryTotals: {}
+                };
+            }
+        }
+
+        // --- Analytics View Logic ---
+        document.getElementById('run-analysis-btn').addEventListener('click', async () => {
+            if (!isAuthReady) {
+                showAlert("Authentication Required", "Please wait for authentication to complete before running analysis.");
+                return;
+            }
+            const runAnalysisBtn = document.getElementById('run-analysis-btn');
+            const spinner = document.getElementById('analytics-spinner');
+            const analyticsReport = document.getElementById('analytics-report');
+
+            runAnalysisBtn.disabled = true;
+            spinner.classList.remove('hidden');
+            analyticsReport.classList.add('hidden');
+
+            try {
+                const expensesRef = collection(db, `artifacts/${appId}/users/${userId}/expenses`);
+                const snapshot = await getDocs(expensesRef);
+                const expenses = snapshot.docs.map(doc => doc.data());
+
+                const analysis = await getPredictiveAnalysis(expenses);
+
+                document.getElementById('patterns-summary').textContent = analysis.patternsSummary;
+                document.getElementById('optimization-summary').textContent = analysis.optimizationSuggestion;
+
+                renderCategoryChart(analysis.categoryTotals);
+
+                analyticsReport.classList.remove('hidden');
+            } catch (error) {
+                console.error("Failed to run full analysis:", error);
+                showAlert("Analysis Error", "Failed to generate analytics report. Please ensure you have added expenses and try again.");
+            } finally {
+                runAnalysisBtn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        });
+
+        function renderCategoryChart(categoryTotals) {
+            const container = document.getElementById('category-chart-container');
+            container.innerHTML = '';
+            const totals = Object.entries(categoryTotals).filter(([cat, val]) => val > 0);
+
+            if (totals.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 mt-16">No expenses to display in chart.</p>';
+                return;
+            }
+
+            const maxAmount = Math.max(...totals.map(([cat, val]) => val));
+
+            const colors = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#a855f7', '#f472b6', '#22d3ee', '#fcd34d', '#9ca3af'];
+
+            totals.forEach(([category, amount], index) => {
+                const barHeight = (amount / maxAmount) * 100;
+                const bar = document.createElement('div');
+                bar.className = 'relative flex-grow flex flex-col items-center justify-end group';
+                bar.innerHTML = `
+                    <div class="h-full w-full bg-gray-200 rounded-lg">
+                        <div class="h-full w-full rounded-lg transition-all duration-500 ease-out" style="height: ${barHeight}%; background-color: ${colors[index % colors.length]};"></div>
+                    </div>
+                    <span class="mt-2 text-sm text-center font-medium truncate w-full max-w-[100px]">${category}</span>
+                    <div class="absolute -top-6 bg-gray-800 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity">
+                        $${amount.toFixed(2)}
+                    </div>
+                `;
+                container.appendChild(bar);
+            });
+            container.className = 'flex items-end justify-around gap-2 h-80'
+        }
+    </script>
+</body>
+</html>
